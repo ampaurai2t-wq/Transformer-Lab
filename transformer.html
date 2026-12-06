@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{color-scheme:light dark}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Transformer Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#eef1ee;--panel:#fbfcfa;--fg:#17221f;--muted:#55645f;--line:#cdd6d1;--accent:#0b7a68;--on-accent:#fff;--copper:#a85c22;--field:#7a35b8;--north:#c8372d;--south:#2462b8;--ph-r:#c8372d;--ph-y:#a87b00;--ph-b:#2462b8;--steel:#c3ccc8;
+--disp:"Barlow Semi Condensed","Arial Narrow",sans-serif;--body:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1514;--panel:#16201e;--fg:#e4ede9;--muted:#98aba4;--line:#2b3a36;--accent:#3cc7ac;--on-accent:#06201b;--copper:#e0904f;--field:#c99bff;--north:#ff6b5e;--south:#6aa6ff;--ph-r:#ff6b5e;--ph-y:#f2c94c;--ph-b:#6aa6ff;--steel:#3b4b47;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1514;--panel:#16201e;--fg:#e4ede9;--muted:#98aba4;--line:#2b3a36;--accent:#3cc7ac;--on-accent:#06201b;--copper:#e0904f;--field:#c99bff;--north:#ff6b5e;--south:#6aa6ff;--ph-r:#ff6b5e;--ph-y:#f2c94c;--ph-b:#6aa6ff;--steel:#3b4b47;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.45rem}h3{font-size:1.1rem}
+p{margin:.4em 0;max-width:72ch}
+.sub{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;border-bottom:2px solid var(--line);padding-bottom:10px}
+button{font:600 .95rem var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bench{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:820px){.bench,.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+canvas{display:block;width:100%;touch-action:none}
+canvas.drag{cursor:grab}canvas.drag:active{cursor:grabbing}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+label{display:block;margin:10px 0 0;font-size:.92rem}
+label b{float:right;font-family:var(--mono);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.read div{border-top:2px solid var(--accent);padding-top:4px;font-size:.82rem;color:var(--muted)}
+.read span{display:block;font:600 1.15rem var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
+.eq{font:400 .95rem/1.9 var(--mono);overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq .big{font-size:1.2rem;font-weight:600}
+.eq .live{color:var(--accent);font-weight:600}
+.why{border:2px solid var(--accent);border-radius:8px;padding:10px 14px;margin-top:14px;background:var(--panel);min-height:5.4em}
+ol,ul{padding-left:1.2em;margin:.5em 0}li{margin:.3em 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+
+.views{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.views button{padding:3px 10px;font-size:.85rem}
+.full{margin-top:14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin:12px 0}
+.list button{text-align:left;font-size:.88rem}
+.steps{list-style:none;padding:0;margin:8px 0 0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding:9px 0;margin:0}
+.steps li::before{content:counter(s);font:600 1rem var(--mono);color:var(--accent)}
+.f{font:600 1.02rem var(--mono);display:block;margin:3px 0;overflow-x:auto}
+select{width:100%;font:500 .95rem var(--body);padding:6px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;margin-top:3px}
+dl{margin:0}dt{font-weight:600;margin-top:10px}dd{margin:2px 0 0}
+.alarm{border-radius:6px;padding:8px 12px;margin-top:8px;border:2px solid var(--line)}
+.alarm.bad{border-color:var(--north);color:var(--north);font-weight:600}
+.alarm.warn{border-color:var(--ph-y);font-weight:600}
+.alarm.ok{border-color:var(--accent)}
+#brk{font-size:1.1rem;padding:10px 16px;width:100%;margin-top:12px}
+</style>
+<div class="wrap">
+<header><h1>Transformer Lab</h1>
+<p class="sub">Meet each part, assemble the transformer, see how it works, change its construction, then energise it and follow the power.</p></header>
+<nav aria-label="Lessons"><button data-tab="parts">1. Parts</button><button data-tab="build">2. Assemble</button><button data-tab="work">3. How it works</button><button data-tab="power">4. Power flow</button></nav>
+
+<section id="parts">
+<h2>Each part on its own, in 3D</h2>
+<p>The example is a three-phase, oil-immersed, step-down distribution transformer. Choose a part. Drag the picture to rotate it.</p>
+<div class="list" id="pList"></div>
+<div class="bench">
+<div class="panel"><canvas id="pStage" class="drag" aria-label="3D view of the selected transformer part"></canvas>
+<div class="row" style="margin:8px 0 0"><button id="pPrev">◀ Previous part</button><button id="pNext">Next part ▶</button><button id="pSpin">Rotate</button></div></div>
+<div class="panel"><h2 id="pName"></h2><dl id="pInfo"></dl></div></div>
+</section>
+
+<section id="build" hidden>
+<h2>Assemble the transformer</h2>
+<p>Add one part at a time. The newest part is named in the picture. Use <b>Exploded view</b> to pull the parts apart.</p>
+<div class="bench">
+<div class="panel"><canvas id="bStage" class="drag" aria-label="3D transformer assembly"></canvas></div>
+<div class="panel">
+<div class="row"><button id="bBack">◀ Back</button><button id="bNext">Add next part ▶</button></div>
+<div class="row"><button id="bPlay">Play assembly</button><button id="bAll">Complete unit</button><button id="bCut">See inside</button></div>
+<label for="bStep">Assembly step <b id="bStepV"></b></label><input id="bStep" type="range" min="1" max="15" value="1">
+<label for="bExp">Exploded view <b id="bExpV"></b></label><input id="bExp" type="range" min="0" max="100" value="0">
+<div class="why" id="bWhy"></div></div></div>
+</section>
+
+<section id="work" hidden>
+<h2>How power crosses without a wire between the windings</h2>
+<p>One phase is shown, with the two windings on separate limbs so you can follow them. A real core-type unit places LV and HV on the same limb, one inside the other. The load here is resistive.</p>
+<div class="row" style="margin-top:10px"><button data-wst="1">1. AC supply</button><button data-wst="2">2. Magnetising current</button><button data-wst="3">3. Alternating flux</button><button data-wst="4">4. Induced EMFs</button><button data-wst="5">5. Load current</button><button data-wst="6">6. Primary responds</button></div>
+<div class="bench">
+<div class="panel"><canvas id="wStage" class="drag" aria-label="3D single-phase transformer showing flux and current directions"></canvas>
+<canvas id="wScope" style="height:300px" aria-label="Voltage, flux and current waveforms"></canvas></div>
+<div class="panel">
+<div class="row"><button id="wRun">Run slowly</button><button id="wHold">Freeze</button><button id="wDC">Try DC supply</button><button id="wLoad">Load connected</button></div>
+<label for="wAng">Instant in the cycle, θ <b id="wAngV"></b></label><input id="wAng" type="range" min="0" max="359" value="60">
+<div class="why" id="wWhy"></div>
+<h3 style="margin-top:12px">Right now</h3><div class="eq" id="wNow"></div></div></div>
+<div class="panel full"><h2>The formulas, step by step</h2>
+<ol class="steps">
+<li><div><b>Supply and flux.</b> Ignoring winding resistance and leakage, the supply voltage is balanced by the EMF from the changing flux. With v₁ = Vm sin ωt:<span class="f">v₁ = N₁ · dΦ/dt  ⇒  Φ = −Φm cos ωt</span>The flux lags the voltage by 90°. The voltage and frequency set the flux. The load hardly changes it.</div></li>
+<li><div><b>Sign convention.</b> Here v₁ and e₂ are the voltages at the dotted terminals, so both carry the same sign. If you define EMF as the opposing quantity, Faraday–Lenz gives:<span class="f">e = −N · dΦ/dt</span>For the primary, this induced EMF opposes the applied voltage.</div></li>
+<li><div><b>The EMF equation.</b> Peak EMF is N·ω·Φm. Divide by √2 for RMS.<span class="f">E = (2π/√2) · f · N · Φm = 4.443 · f · N · Φm</span>Here Φm = Bm · A, with A the net iron area.</div></li>
+<li><div><b>Turns ratio.</b> Both windings link the same main flux, so volts per turn is the same.<span class="f">E₁/E₂ = N₁/N₂</span></div></li>
+<li><div><b>Ampere-turn balance.</b> Load current I₂ makes an MMF that opposes the main flux. The primary draws an extra current I₂′ that cancels it, so the flux stays almost unchanged.<span class="f">N₁ · I₂′ = N₂ · I₂</span><span class="f">I₁ = I₀ + I₂′ (phasor sum)</span>I₀ supplies magnetisation and core loss.</div></li>
+<li><div><b>Why DC does not transform.</b> After switch-on, steady DC gives no continuing change of flux in an unsaturated working sense, so no secondary EMF. Only winding resistance limits the primary current, which becomes very large and saturates the core. There is only a brief pulse while the current is changing.</div></li></ol></div>
+</section>
+
+<div id="dfix" hidden>
+<label for="kva">Rating<select id="kva"><option value="250">250 kVA</option><option value="500">500 kVA</option><option value="1000" selected>1000 kVA</option><option value="2000">2000 kVA</option></select></label>
+<label for="ctype">Core construction (picture and notes)<select id="ctype"><option value="core">Core type: windings surround the limbs</option><option value="shell">Shell type: core surrounds the windings</option></select></label>
+<label for="mat">Core material<select id="mat"><option value="crgo">CRGO silicon steel (grain oriented)</option><option value="crno">Non-oriented silicon steel</option><option value="amor">Amorphous metal</option></select></label>
+<label for="lam">Core sheet<select id="lam"><option value="0.23">0.23 mm laminations</option><option value="0.27" selected>0.27 mm laminations</option><option value="0.35">0.35 mm laminations</option><option value="solid">Solid iron block (for learning only)</option></select></label>
+<label for="wind">Winding conductor<select id="wind"><option value="cu">Copper</option><option value="al">Aluminium</option></select></label>
+<label for="vg">Vector group<select id="vg"><option>Dyn11</option><option>Dyn1</option><option>Yyn0</option><option>YNd1</option><option>YNd11</option></select></label>
+<label for="area">Net core area A at 1000 kVA <b id="areaV"></b></label><input id="area" type="range" min="0.028" max="0.060" step="0.001" value="0.039">
+<label for="n2">LV turns per phase N₂ <b id="n2V"></b></label><input id="n2" type="range" min="12" max="48" value="18">
+<label for="n1">HV turns per phase N₁ <b id="n1V"></b></label><input id="n1" type="range" min="300" max="2200" value="792">
+<label for="jd">Current density at rating <b id="jdV"></b></label><input id="jd" type="range" min="1.2" max="4.5" step="0.1" value="2.8">
+<label for="gap">HV–LV gap <b id="gapV"></b></label><input id="gap" type="range" min="10" max="40" value="18">
+<label for="hgt">Winding height <b id="hgtV"></b></label><input id="hgt" type="range" min="0.35" max="0.75" step="0.01" value="0.50">
+</div>
+
+<section id="power" hidden>
+<h2>Select the supply, close the breaker, follow the power</h2>
+<p>The transformer is a standard 1000 kVA, 11 kV to 433 V, Dyn11 unit. Moving dots show the direction of average power, not individual electrons: AC current reverses every half cycle.</p>
+<div class="bench">
+<div class="panel"><canvas id="eStage" class="drag" aria-label="3D transformer connected to the selected supply and load"></canvas>
+<div class="read" id="eRead"></div><div id="eAlarm"></div></div>
+<div class="panel">
+<label for="side">Supply connected to<select id="side"><option value="hv">HV side (step down)</option><option value="lv">LV side (step up)</option></select></label>
+<label for="vsel">Supply voltage, line to line<select id="vsel"></select></label>
+<label for="kind">Supply type<select id="kind"><option value="ac">Three-phase AC</option><option value="dc">DC</option></select></label>
+<label for="freq">Frequency <b id="freqV"></b></label><input id="freq" type="range" min="40" max="65" step="0.5" value="50">
+<label for="tap">HV tap position (changed with supply off) <b id="tapV"></b></label><input id="tap" type="range" min="-2" max="2" value="0">
+<label for="load">Load, % of rated kVA at rated voltage <b id="loadV"></b></label><input id="load" type="range" min="0" max="150" value="75">
+<label for="pf">Load power factor <b id="pfV"></b></label><input id="pf" type="range" min="0.5" max="1" step="0.01" value="0.85">
+<label for="pft">Load type<select id="pft"><option value="1">Lagging (inductive)</option><option value="-1">Leading (capacitive)</option></select></label>
+<label for="cool">Cooling<select id="cool"><option value="onan">ONAN: natural oil, natural air</option><option value="onaf">ONAF: natural oil, forced air (fans)</option></select></label>
+<label for="amb">Ambient temperature <b id="ambV"></b></label><input id="amb" type="range" min="10" max="50" value="35">
+<button id="brk">Close breaker</button>
+<div class="row" style="margin-top:10px"><button id="eCut">See inside</button></div>
+</div></div>
+<div class="panel full"><h3>Where the input power goes</h3><canvas id="eFlow" style="height:230px" aria-label="Power flow diagram with losses"></canvas></div>
+<div class="two"><div class="panel"><h3>Per-phase phasor diagram, LV side</h3><canvas id="ePhasor" style="height:320px" aria-label="Phasor diagram under load"></canvas><p class="sub" id="ePhNote"></p></div>
+<div class="panel"><h3>Vector group: HV and LV phase shift</h3><canvas id="eClock" style="height:320px" aria-label="Clock diagram of vector group"></canvas><p class="sub" id="eVgNote"></p></div></div>
+<div class="two"><div class="panel"><h3>Calculation chain</h3><div class="eq" id="eEq"></div></div>
+<div class="panel"><h3>Try this</h3><ol><li>Close the breaker with 11 kV, 50 Hz and 0% load. Input power is nearly all core loss.</li><li>Raise the load. HV and LV currents rise, copper loss rises with current squared, and core loss stays about the same.</li><li>Compare 0.8 lagging with 0.8 leading. A leading load can raise the output voltage.</li><li>Keep the voltage and reduce the frequency to 40 Hz. V/f rises and the core is overfluxed.</li><li>Choose HV tap +5%. With the HV side fed, the LV voltage falls.</li><li>Select DC. No steady power reaches the load.</li></ol>
+<p class="sub">Model: balanced load of constant impedance; approximate equivalent circuit with the core branch at the input; stiff supply. Losses, reactance, magnetising current, temperatures and warning limits are illustrative. Temperature is the final steady value, though a real transformer takes hours to reach it. Real protection settings come from the manufacturer, standards and the protection study.</p></div></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id), PI=Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C={};
+function colors(){const s=getComputedStyle(document.documentElement);for(const k of ['panel','fg','muted','line','accent','field','copper','north','south','ph-r','ph-y','ph-b','steel'])C[k]=s.getPropertyValue('--'+k).trim()}
+function fit(cv,W,H){const cw=cv.clientWidth||600,d=window.devicePixelRatio||1,ch=W?cw*H/W:cv.clientHeight;const pw=Math.round(cw*d),ph=Math.round(ch*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const g=cv.getContext('2d');const s=W?pw/W:d;g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W||cw,H||ch);return{g,w:W||cw,h:H||ch,k:W?clamp(W/cw,1,1.6):1}}
+function line(g,x1,y1,x2,y2,c,w=2,dash){g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])}
+function head(g,x,y,a,c,s=10){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x-s*Math.cos(a-.45),y-s*Math.sin(a-.45));g.lineTo(x-s*Math.cos(a+.45),y-s*Math.sin(a+.45));g.fill()}
+function arrow(g,x1,y1,x2,y2,c,w=3,dash){if(Math.hypot(x2-x1,y2-y1)<3)return;line(g,x1,y1,x2,y2,c,w,dash);head(g,x2,y2,Math.atan2(y2-y1,x2-x1),c,6+w*2)}
+function text(g,t,x,y,c,s=14,al='center',wt=500){g.fillStyle=c;g.font=`${wt} ${s}px Barlow, sans-serif`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y)}
+function disc(g,x,y,r,fill,stroke,w=2){g.beginPath();g.arc(x,y,r,0,2*PI);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+function dotCross(g,x,y,r,val,c){disc(g,x,y,r,C.panel,c,3);if(Math.abs(val)<.04){text(g,'0',x,y+1,C.muted,r);return}const m=r*(.25+.5*Math.min(1,Math.abs(val)));if(val>0)disc(g,x,y,m*.55,c);else{line(g,x-m*.7,y-m*.7,x+m*.7,y+m*.7,c,3.5);line(g,x+m*.7,y-m*.7,x-m*.7,y+m*.7,c,3.5)}}
+const sg=(x,d=2)=>{const s=Math.abs(x).toFixed(d);return(+s===0?' ':x>0?'+':'−')+s};
+function put(el,v){el=$(el);if(el.textContent!==v)el.textContent=v}
+function html(el,v){el=$(el);if(el._v!==v){el._v=v;el.innerHTML=v}}
+function press(sel,fn){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',fn(b)))}
+function graph(g,x,y,w,h,label,max,series,span){line(g,x,y+h/2,x+w,y+h/2,C.line,1);g.strokeStyle=C.line;g.lineWidth=1;g.strokeRect(x,y,w,h);text(g,label,x+6,y+11,C.muted,13,'left',600);
+ text(g,'+'+max,x+w-5,y+11,C.muted,12,'right');text(g,'−'+max,x+w-5,y+h-10,C.muted,12,'right');
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();for(const s of series){g.strokeStyle=s.c;g.lineWidth=2.5;g.beginPath();s.pts.forEach((p,i)=>{const px=x+p[0]/span*w,py=y+h/2-p[1]/s.max*(h/2-4);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke()}g.restore()}
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v||1)));return +([1,2,5,10].find(m=>m*p>=v)*p).toPrecision(2)};
+
+
+/* ---------- small 3D engine: x right, y up, z toward the front ---------- */
+function rgb(h){h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function S3(g,cam,cx,cy,sc){
+ const cyw=Math.cos(cam.yaw),syw=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),items=[],top=[];
+ const rot=v=>{const x=cyw*v[0]-syw*v[2],z=syw*v[0]+cyw*v[2];return[x,cp*v[1]-sp*z,sp*v[1]+cp*z]};
+ const ctr=cam.c||[0,0,0];const P=v=>{const r=rot([v[0]-ctr[0],v[1]-ctr[1],v[2]-ctr[2]]),k=30/(30-r[2]);return[cx+r[0]*sc*k,cy-r[1]*sc*k,r[2]]};
+ const api={P,
+  poly(pts,col,al=1,edge){const q=pts.map(P),a=rot(sub3(pts[1],pts[0])),b=rot(sub3(pts[2],pts[0])),n=norm(cross(a,b));
+   const li=.62+.38*Math.abs(n[0]*-.35+n[1]*.5+n[2]*.79),c=rgb(col).map(x=>Math.round(x*li));
+   items.push({d:q.reduce((s,p)=>s+p[2],0)/q.length,draw(){g.globalAlpha=al;g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=`rgb(${c})`;g.fill();g.lineWidth=.8;g.strokeStyle=edge||`rgb(${c})`;if(al===1||edge)g.stroke();g.globalAlpha=1}})},
+  path(pts,col,w=3,al=1,dash){for(let i=1;i<pts.length;i++){const a=P(pts[i-1]),b=P(pts[i]);items.push({d:(a[2]+b[2])/2,draw(){g.globalAlpha=al;g.lineCap='round';line(g,a[0],a[1],b[0],b[1],col,w,dash);g.lineCap='butt';g.globalAlpha=1}})}},
+  dot(p,r,col){const a=P(p);items.push({d:a[2]+.05,draw(){disc(g,a[0],a[1],r,col)}})},
+  cone(a,b,col,s=11){const p=P(a),q=P(b);if(Math.hypot(q[0]-p[0],q[1]-p[1])<1)return;items.push({d:q[2]+.08,draw(){head(g,q[0],q[1],Math.atan2(q[1]-p[1],q[0]-p[0]),col,s)}})},
+  arrow(a,b,col,w=4,label,dash){top.push(()=>{const p=P(a),q=P(b);arrow(g,p[0],p[1],q[0],q[1],col,w,dash);if(label){const an=Math.atan2(q[1]-p[1],q[0]-p[0]);tag(g,label,q[0]+22*Math.cos(an),q[1]+18*Math.sin(an),col)}})},
+  label(p,t,col,dx=0,dy=0){top.push(()=>{const q=P(p);tag(g,t,q[0]+dx,q[1]+dy,col)})},
+  mark(p,val,col,r=14){top.push(()=>{const q=P(p);dotCross(g,q[0],q[1],r,val,col)})},
+  flush(){items.sort((a,b)=>a.d-b.d).forEach(i=>i.draw());top.forEach(f=>f())}};
+ return api}
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const m=Math.hypot(...a)||1;return mul(a,1/m)};
+function tag(g,t,x,y,col){const fs=g.fs||15;g.font=`600 ${fs}px Barlow, sans-serif`;const w=g.measureText(t).width+8;x=clamp(x,w/2,720-w/2);g.globalAlpha=.86;g.fillStyle=C.panel;g.fillRect(x-w/2,y-fs*.65,w,fs*1.3);g.globalAlpha=1;text(g,t,x,y+1,col,fs,'center',600)}
+function box(S,x0,x1,y0,y1,z0,z1,col,al=1){const v=(i,j,k)=>[i?x1:x0,j?y1:y0,k?z1:z0];
+ for(const f of [[[0,0,0],[0,1,0],[0,1,1],[0,0,1]],[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]])S.poly(f.map(c=>v(...c)),col,al)}
+function prism(S,prof,z0,z1,col,al=1,slices=3){const n=prof.length;for(let s=0;s<slices;s++){const a=z0+(z1-z0)*s/slices,b=z0+(z1-z0)*(s+1)/slices;
+  for(let i=0;i<n;i++){const p=prof[i],q=prof[(i+1)%n];S.poly([[p[0],p[1],a],[q[0],q[1],a],[q[0],q[1],b],[p[0],p[1],b]],col,al)}}
+ for(const z of [z0,z1])S.poly(prof.map(p=>[p[0],p[1],z]),col,al)}
+const polar=(r,t,z=0)=>[r*Math.cos(t),r*Math.sin(t),z];
+
+const CAM={p:{yaw:.55,pitch:.3},b:{yaw:.55,pitch:.3},w:{yaw:.35,pitch:.25},d:{yaw:.5,pitch:.28},e:{yaw:.45,pitch:.3}};
+const TC={core:'#7d8890',core2:'#8f9aa2',paper:'#d9bd84',tank:'#6f8f86',oil:'#d99a20',porc:'#8a4b32',metal:'#b9c2c6',dark:'#2d3538',gel:'#2f7fd0',red:'#c8372d',al:'#b8bfc6',frame:'#4c6a8a'};
+const wcol=()=>$('wind').value==='al'?TC.al:'#b5652a', hvcol=()=>$('wind').value==='al'?'#8f98a1':'#d98a45';
+
+/* ---------- 3D part builders ---------- */
+function circ(c,r,n=28,ax='y'){return[...Array(n+1)].map((_,i)=>{const a=i/n*2*PI,u=r*Math.cos(a),v=r*Math.sin(a);return ax==='y'?[c[0]+u,c[1],c[2]+v]:ax==='x'?[c[0],c[1]+u,c[2]+v]:[c[0]+u,c[1]+v,c[2]]})}
+function cyl(S,c,r,len,col,al=1,ax='y',n=16,sl=3){const k={x:0,y:1,z:2}[ax];for(let s=0;s<sl;s++){const o0=-len/2+len*s/sl,o1=o0+len/sl,a=[...c],b=[...c];a[k]+=o0;b[k]+=o1;const p=circ(a,r,n,ax),q=circ(b,r,n,ax);for(let i=0;i<n;i++)S.poly([p[i],p[i+1],q[i+1],q[i]],col,al)}
+ if(al>.5)for(const o of [-len/2,len/2]){const a=[...c];a[k]+=o;S.poly(circ(a,r,n,ax).slice(0,n),col,al)}}
+function bx(S,c,w,h,d,col,al=1,ny=1,nx=1){for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)box(S,c[0]-w/2+w*i/nx,c[0]-w/2+w*(i+1)/nx,c[1]-h/2+h*j/ny,c[1]-h/2+h*(j+1)/ny,c[2]-d/2,c[2]+d/2,col,al)}
+const LIMB=[-1.7,0,1.7];
+function coil(S,x,r,h,n,col,w,cut){for(let i=0;i<n;i++){const y=-h/2+h*i/(n-1);const p=circ([x,y,0],r,28);S.path(cut?p.slice(11,27+1):p,col,w)}}
+function pCore(S,o){const t=o.t||.62;for(const x of LIMB)bx(S,[x,0,0],t,2.7,t,TC.core,1,6);for(const y of [-1.65,1.65])bx(S,[0,y,0],3.4+t,.6,t,TC.core2,1,1,8);
+ for(let i=1;i<6;i++){const z=-t/2+t*i/6;for(const y of [-1.65,1.65])S.path([[-2,y+(y>0?.305:-.305),z],[0,y+(y>0?.305:-.305),z],[2,y+(y>0?.305:-.305),z]],TC.dark,1,.6)}}
+function pFrame(S){for(const y of [-1.62,1.62])for(const z of [-.4,.4])bx(S,[0,y,z],4.3,.36,.12,TC.frame,1,1,8);for(const x of [-2.1,2.1])for(const z of [-.4,.4])S.path([[x,-1.62,z],[x,0,z],[x,1.62,z]],TC.dark,3);for(const x of [-1.5,1.5])bx(S,[x,-2.05,0],.5,.18,1.4,TC.dark)}
+function pLV(S,o){const h=o.h||2.3;for(const x of LIMB){coil(S,x,.46,h,o.n||14,wcol(),4.5,o.cut);coil(S,x,.50,h,2,wcol(),3,o.cut)}}
+function pIns(S,o){for(const x of LIMB){cyl(S,[x,0,0],.56,2.5,TC.paper,.28,'y',18,5);for(const y of [-1.28,1.28])S.path(circ([x,y,0],.66),TC.paper,5)}}
+function pHV(S,o){const r=o.r||.7,h=o.h||2.1;for(const x of LIMB){coil(S,x,r,h,o.n||24,hvcol(),2.8,o.cut);for(const a of [.5,2.6,4.1])S.path([[x+(r+.02)*Math.cos(a),-h/2,(r+.02)*Math.sin(a)],[x+(r+.02)*Math.cos(a),0,(r+.02)*Math.sin(a)],[x+(r+.02)*Math.cos(a),h/2,(r+.02)*Math.sin(a)]],TC.paper,4)}}
+function pTap(S,o){const pos=o.tap||0;bx(S,[-2.75,.2,.1],.35,1.5,.5,TC.paper,1,4);for(let i=-2;i<=2;i++){const y=.2+i*.27;S.dot([-2.55,y,.38],i===pos?9:5,i===pos?TC.red:TC.metal);S.path([[-2.55,y,.38],[-2.38,y*.5,.55],[-2.2,i*.12,.5]],hvcol(),2)}S.path([[-2.75,.95,.1],[-2.75,2.6,.1]],TC.dark,6);cyl(S,[-2.75,2.65,.1],.2,.16,TC.red)}
+function pTank(S,o){const al=o.cut?.07:(o.solo?.8:.96),edge=o.cut?.5:1,n=o.cut?1:8,X=3.15,Y0=-2.3,Y1=2.15,Z=1.15,q=(a,b,c,d,A=al)=>S.poly([a,b,c,d],TC.tank,A);
+ for(let i=0;i<n;i++){const x0=-X+2*X*i/n,x1=-X+2*X*(i+1)/n;q([x0,Y0,-Z],[x1,Y0,-Z],[x1,Y1,-Z],[x0,Y1,-Z]);if(!o.cut)q([x0,Y0,Z],[x1,Y0,Z],[x1,Y1,Z],[x0,Y1,Z]);q([x0,Y1,-Z],[x1,Y1,-Z],[x1,Y1,Z],[x0,Y1,Z],o.cut?.12:al);q([x0,Y0,-Z],[x1,Y0,-Z],[x1,Y0,Z],[x0,Y0,Z],o.cut?.3:al)}
+ for(const x of [-X,X])q([x,Y0,-Z],[x,Y1,-Z],[x,Y1,Z],[x,Y0,Z]);
+ for(const y of [Y0,Y1])S.path([[-X,y,-Z],[0,y,-Z],[X,y,-Z],[X,y,Z],[0,y,Z],[-X,y,Z],[-X,y,-Z]],TC.dark,2,edge);for(const x of [-X,X])for(const z of [-Z,Z])S.path([[x,Y0,z],[x,0,z],[x,Y1,z]],TC.dark,2,edge);
+ for(const x of [-2.2,2.2]){bx(S,[x,-2.45,0],.55,.2,2.6,TC.dark);for(const z of [-1.2,1.2])cyl(S,[x,-2.7,z],.24,.2,TC.dark,1,'z',12,1)}}
+const HVX=[-1.7,0,1.7],LVX=[-2.1,-.7,.7,2.1];
+function bush(S,x,z,h,sheds,r){S.path([[x,2.15,z],[x,2.15+h,z]],TC.porc,8);for(let i=0;i<sheds;i++)cyl(S,[x,2.28+h*.82*i/sheds,z],r,.07,TC.porc,1,'y',12,1);cyl(S,[x,2.2+h,z],.07,.2,TC.metal)}
+function pBush(S,o){HVX.forEach((x,i)=>{bush(S,x,-.55,1.15,6,.23);if(o.lab)S.label([x,3.62,-.55],['1U','1V','1W'][i],C.fg)});LVX.forEach((x,i)=>{bush(S,x,.6,.55,3,.17);if(o.lab)S.label([x,2.95,.6],['2N','2U','2V','2W'][i],C.fg)});
+ if(o.solo||o.leads){HVX.forEach(x=>S.path([[x,2.15,-.55],[x,1.5,-.55],[x,1.05,-.4]],hvcol(),3));LVX.slice(1).forEach((x,i)=>S.path([[x,2.15,.6],[x,1.5,.6],[LIMB[i],1.15,.46]],wcol(),5))}}
+function pRad(S,o){for(let i=0;i<10;i++){const x=-2.4+i*.53;bx(S,[x,-.2,-1.75],.1,3.1,.75,TC.metal,1,5)}for(const y of [1.45,-1.85]){S.path([[-2.45,y,-1.55],[0,y,-1.55],[2.45,y,-1.55]],TC.tank,10);for(const x of [-2,0,2])S.path([[x,y,-1.55],[x,y,-1.15]],TC.tank,9)}}
+function pOil(S,o){bx(S,[0,-.15,0],6.15,4.1,2.15,TC.oil,o.solo?.45:.13,o.solo?4:1,o.solo?6:1);S.path([[-3.07,1.9,1.07],[0,1.9,1.07],[3.07,1.9,1.07],[3.07,1.9,-1.07]],TC.oil,3)}
+function pCons(S,o){cyl(S,[4.2,3.1,0],.52,2.3,TC.tank,o.cut?.35:1,'z',18,4);for(const z of [-1.15,1.15])S.path(circ([4.2,3.1,z],.52,24,'z'),TC.dark,2);
+ S.path([[2.75,2.15,0],[2.75,2.45,0],[3.2,2.55,0],[3.75,2.75,0]],TC.dark,8);
+ cyl(S,[4.2,3.1,1.19],.16,.07,C.panel,1,'z',14,1);S.path([[4.2,3.1,1.25],[4.31,3.19,1.25]],TC.red,3);if(o.solo){bx(S,[4.2,2.86,0],.7,.04,2.1,TC.oil,.9)}}
+function pBuch(S,o){const c=o.solo?[0,0,0]:[3.22,2.55,0];if(o.solo){S.path([[-1.4,-.35,0],[-.6,-.15,0]],TC.dark,16);S.path([[.6,.15,0],[1.4,.35,0]],TC.dark,16);bx(S,c,1.2,.9,.7,TC.tank,.3,2,2);
+  cyl(S,[-.12,.18,0],.17,.4,TC.metal,1,'x');cyl(S,[.18,-.22,0],.17,.4,TC.metal,1,'x');S.label([-.12,.18,.4],'alarm float',C.fg,-30,-34);S.label([.18,-.22,.4],'trip float and flap',C.fg,30,38);S.label([1.4,.35,0],'to conservator',C.muted,0,-16);S.label([-1.4,-.35,0],'from tank',C.muted,0,18)}else bx(S,c,.36,.36,.36,TC.red)}
+function pBreath(S){S.path([[4.2,2.6,.7],[4.2,1.75,.9],[4.2,1.5,.9]],TC.dark,5);cyl(S,[4.2,1.05,.9],.24,.75,TC.gel,.85);cyl(S,[4.2,1.5,.9],.3,.12,TC.dark);cyl(S,[4.2,.58,.9],.28,.16,TC.metal);cyl(S,[4.2,.38,.9],.18,.2,TC.oil,.7)}
+function pPRD(S){cyl(S,[-2.65,2.27,-.45],.26,.22,TC.dark);cyl(S,[-2.65,2.46,-.45],.34,.14,TC.metal);cyl(S,[-2.65,2.62,-.45],.09,.2,TC.red)}
+function pTemp(S,o){bx(S,[2.35,.65,1.24],1.15,.85,.14,TC.dark);for(const [x,n] of [[2.08,'OTI'],[2.62,'WTI']]){cyl(S,[x,.72,1.33],.23,.05,'#f4f4ee',1,'z',16,1);S.path([[x,.72,1.38],[x+.13,.83,1.38]],TC.red,3);if(o.solo)S.label([x,.42,1.38],n,C.fg,0,22)}
+ S.path([[2.35,1.1,1.24],[2.35,2.15,1.18],[2.35,2.22,.9]],TC.metal,2);cyl(S,[2.35,2.27,.9],.09,.22,TC.metal)}
+function fan(S,x,spin){const c=[x,-2.12,-1.75];S.path(circ(c,.42,24,'y'),TC.dark,4);for(let i=0;i<4;i++){const a=spin+i*PI/2;S.poly([c,[x+.38*Math.cos(a),-2.12,-1.75+.38*Math.sin(a)],[x+.38*Math.cos(a+.7),-2.12,-1.75+.38*Math.sin(a+.7)]],TC.frame)}cyl(S,c,.1,.12,TC.dark)}
+function pFans(S,o){for(const x of [-1.55,0,1.55])fan(S,x,o.spin||0)}
+
+/* name, draw, solo view [centre, scale], explode offset, texts: what, why, construction, trouble */
+const PARTS=[
+['Magnetic core',pCore,[[0,0,0],105],[0,0,0],'Three limbs joined by a top and bottom yoke, built from thin insulated steel sheets.','Gives the flux a low-reluctance path so almost all of it links both windings.','CRGO silicon steel laminations, stepped to fit round coils, with mitred joints. Earthed at one point only.','A second earth point or damaged lamination insulation lets circulating current flow and causes a hot spot.'],
+['Clamping frame',pFrame,[[0,-.2,0],98],[0,0,2.2],'Steel channels, tie rods and bottom feet holding the core and coils.','Holds the laminations tight and resists the large forces on windings during through faults.','Clamps are insulated from the core where needed and earthed.','Loose clamping increases noise and allows winding movement.'],
+['LV winding',pLV,[[0,0,0],105],[0,-3,0],'The inner winding on each limb. It has few turns and carries high current.','Delivers the low voltage output, 433 V line to line in this example.','Thick conductor, often foil or strips. It sits next to the earthed core because lower voltage needs less insulation.','Overload or short circuit causes heating and mechanical stress.'],
+['Insulation cylinders and rings',pIns,[[0,0,0],105],[0,3,0],'Pressboard cylinders and end rings, with oil ducts, between core, LV and HV.','Keeps the windings electrically separate and lets oil cool them.','Cellulose paper and pressboard impregnated with oil. The HV–LV space also affects leakage reactance.','Heat and moisture age the paper. This ageing does not reverse.'],
+['HV winding',pHV,[[0,0,0],100],[0,0,3.2],'The outer winding on each limb. It has many turns and carries low current.','Receives the high voltage, 11 kV in this example.','Often made as discs or layers of paper-covered conductor with spacers for oil flow.','Inter-turn faults can start from insulation failure or surges.'],
+['Tap changer',pTap,[[-2.5,.9,.2],125],[-2.4,0,0],'A selector that adds or removes a few HV turns.','Corrects the LV voltage when the supply voltage differs from rated.','Distribution units often have an off-circuit tap changer: operate it only with the transformer de-energised. Larger power transformers often use an on-load tap changer.','Operating an off-circuit tap changer while energised can destroy it.'],
+['Tank and base',pTank,[[0,-.2,0],72],[0,-3.6,0],'The welded steel enclosure with rollers at the base.','Holds the oil, protects the active part and passes heat to the air.','Leak-tight steel with gasketed top cover and earthing terminals.','Leaking joints lose oil and let moisture in.'],
+['HV and LV bushings',pBush,[[0,2.4,0],95],[0,2.3,0],'Insulated terminals through the tank cover: three HV, and three LV phases plus neutral.','Bring each conductor out without letting it touch the earthed tank.','Porcelain or polymer with sheds to lengthen the surface leakage path. HV bushings are longer.','Dirt, cracks or oil leaks can lead to flashover.'],
+['Radiators',pRad,[[0,-.2,-1.6],85],[0,0,-3],'Flat hollow fins connected to the tank at top and bottom. They are drawn on one side only.','Give a large surface to remove heat.','Warm oil rises in the tank, enters the radiator at the top, cools, sinks and returns at the bottom.','A closed valve or blocked surface raises the temperature.'],
+['Insulating oil',pOil,[[0,-.2,0],75],[0,0,0],'Insulating liquid filling the tank around the core and windings.','Insulates and carries heat to the tank and radiators.','Usually mineral oil; ester fluids are also used. Tested for breakdown voltage, moisture and dissolved gases.','Moisture and particles lower its strength. Dissolved gas analysis helps find internal faults.'],
+['Conservator and oil level gauge',pCons,[[4,2.9,0],115],[2.6,1.6,0],'A small drum mounted above the tank, with a level gauge.','Gives the oil room to expand and contract and keeps the main tank full.','Joined to the tank by a pipe. Some have an air bag. Hermetically sealed distribution transformers have no conservator.','A low level can expose live parts; check for leaks.'],
+['Buchholz relay',pBuch,[[0,0,0],170],[1.2,2.8,0],'A gas and oil-surge relay in the pipe between tank and conservator.','Slow gas collection works the alarm. A severe surge, or heavy oil loss, works the trip.','Used on oil-filled units with a conservator, depending on size and specification.','After operation, test the gas and the transformer before re-energising.'],
+['Silica gel breather',pBreath,[[4.2,1.1,.9],170],[2.8,-1.4,0],'A container of drying crystals with an oil cup, on the conservator air pipe.','Dries the air drawn in when the oil cools and contracts.','The gel changes colour when moist. The colours depend on the gel type. The oil cup helps keep dust and humid air out.','Saturated gel lets moisture reach the oil. Replace or reactivate it.'],
+['Pressure relief and temperature indicators',(S,o)=>{pPRD(S);pTemp(S,o)},[[0,1.5,.2],78],[0,1.2,2.4],'A relief valve on the cover, and oil (OTI) and winding (WTI) temperature indicators.','The valve releases sudden pressure from an internal fault. OTI and WTI give alarm, trip and fan control signals.','WTI commonly uses a thermal image: oil temperature plus heating from a current transformer signal. Fibre-optic sensors can measure it directly.','Wrong settings or failed sensors can hide overheating.'],
+['Cooling fans',pFans,[[0,-2.1,-1.75],135],[0,-2.2,-2],'Fans below the radiators, fitted when forced air cooling is specified.','Increase heat removal, so a unit designed for it can carry a higher ONAF rating.','Often started automatically by temperature. Many small distribution units have none.','If fans fail, load must stay within the ONAN rating.']];
+/* order used to draw the whole unit */
+function unit(S,o){const n=o.step||15,ex=o.ex||0,has=i=>n>i;
+ PARTS.forEach((p,i)=>{if(!has(i))return;const off=mul(p[3],ex),S2=ex?shift(S,off):S;if(i===9&&ex)return;
+  p[1](S2,{cut:o.cut||(i===6&&n<15&&o.building),tap:o.tap,spin:o.spin,lab:o.lab,n:i===2?13:i===4?20:undefined,leads:true})})}
+function shift(S,d){const m=p=>add(p,d);return{P:p=>S.P(m(p)),poly:(a,...r)=>S.poly(a.map(m),...r),path:(a,...r)=>S.path(a.map(m),...r),dot:(p,...r)=>S.dot(m(p),...r),cone:(a,b,...r)=>S.cone(m(a),m(b),...r),label:(p,...r)=>S.label(m(p),...r),arrow:(a,b,...r)=>S.arrow(m(a),m(b),...r),mark:(p,...r)=>S.mark(m(p),...r)}}
+function scene(id,cam,H,sc,cx=360,cy=H/2,ctr){const {g,k}=fit($(id),720,H);g.fs=15*k;const S=S3(g,{...cam,c:ctr},cx,cy,sc);return{g,k,S}}
+
+const P={i:0,spin:!calm},B={step:calm?15:1,play:false,t:0,cut:false};
+let spinT=0;
+function drawParts(dt){const p=PARTS[P.i];if(P.spin)CAM.p.yaw+=dt*.25;if(CAM.p.yaw>PI)CAM.p.yaw-=2*PI;
+ const {S}=scene('pStage',CAM.p,470,p[2][1],360,235,p[2][0]);p[1](S,{solo:true,lab:true,spin:calm?0:spinT*4});
+ if(P.i===0)S.label([0,2.35,.35],'yoke',C.fg),S.label([1.7,0,.5],'limb',C.fg);S.flush();
+ put('pName',(P.i+1)+'. '+p[0]);html('pInfo',['What it is','Why it is there','Construction','What can go wrong'].map((t,j)=>`<dt>${t}</dt><dd>${p[4+j]}</dd>`).join(''));press('[data-part]',b=>+b.dataset.part===P.i);press('#pSpin',()=>P.spin)}
+function drawBuild(dt){if(B.play){B.t+=dt;if(B.t>2){B.t=0;if(B.step<15)B.step++;else B.play=false}}
+ const ex=+$('bExp').value/100,{S}=scene('bStage',CAM.b,540,ex?56-22*ex:66,ex?360:340,290);
+ unit(S,{step:B.step,ex,cut:B.cut,building:true,spin:spinT*4,lab:B.step>=15&&!ex});const p=PARTS[B.step-1];S.label(add(p[2][0],mul(p[3],ex)),'added: '+p[0],C.accent);S.flush();
+ $('bStep').value=B.step;put('bStepV',B.step+' of 15');put('bExpV',Math.round(ex*100)+'%');
+ html('bWhy',`<b>Step ${B.step}: ${p[0]}.</b> ${p[5]}`+(B.step===15?' <b>The unit is complete.</b> Open How it works, then Power flow.':'')+(ex>0&&B.step>9?' Oil is not drawn in the exploded view.':''));press('#bCut',()=>B.cut);press('#bPlay',()=>B.play)}
+
+/* ---------- 3. working principle ---------- */
+const W={st:1,th:60,run:false,dc:false,load:true,flow:0};
+function wState(){const t=rad(W.th),st=W.st,dc=W.dc;const v=dc?1:Math.sin(t),phi=dc?1:-Math.cos(t),i2=(!dc&&st>=5&&W.load)?.8*Math.sin(t):0,im=dc?1:.3*(-Math.cos(t)),i1=st>=6?im+i2:im;return{v,phi,i2,im,i1,e2:dc?0:v}}
+const rad=d=>d*PI/180, sgn=x=>Math.abs(x)<.04?0:Math.sign(x);
+function drawWork(dt){if(W.run&&!W.dc){W.th=(W.th+dt*36)%360}if(!calm)W.flow+=dt;
+ const s=wState(),st=W.st,{S}=scene('wStage',CAM.w,460,86,360,225);
+ for(const x of [-1.7,1.7])bx(S,[x,0,0],.7,2.6,.6,TC.core,st>=3?.55:1,6);for(const y of [-1.65,1.65])bx(S,[0,y,0],4.1,.7,.6,TC.core2,st>=3?.55:1,1,8);
+ coil(S,-1.7,.62,1.8,13,'#d98a45',4);coil(S,1.7,.62,1.8,7,'#b5652a',6);
+ const L=[[-1.7,.9,.62],[-3.1,1.2,.5],[-3.7,1.2,.2]],L2=[[-1.7,-.9,.62],[-3.1,-1.2,.5],[-3.7,-1.2,.2]],R=[[1.7,.9,.62],[3.1,1.2,.5],[3.7,1.2,.2]],R2=[[1.7,-.9,.62],[3.1,-1.2,.5],[3.7,-1.2,.2]];
+ for(const [a,c] of [[L,'#d98a45'],[L2,'#d98a45'],[R,'#b5652a'],[R2,'#b5652a']])S.path(a,c,4);
+ S.dot([-1.7,.98,.66],8,C.fg);S.dot([1.7,.98,.66],8,C.fg);S.label([-2.1,1.45,.6],'dot',C.fg);S.label([2.1,1.45,.6],'dot',C.fg);
+ bx(S,[-3.75,0,.2],.45,.9,.45,C.accent);S.path([[-3.75,.45,.2],[-3.75,1.2,.2]],'#d98a45',4);S.path([[-3.75,-.45,.2],[-3.75,-1.2,.2]],'#d98a45',4);S.label([-3.75,-1.55,.2],W.dc?'DC':'AC supply',C.fg);
+ if(W.load){bx(S,[3.75,0,.2],.45,.9,.45,TC.porc);S.path([[3.75,.45,.2],[3.75,1.2,.2]],'#b5652a',4);S.path([[3.75,-.45,.2],[3.75,-1.2,.2]],'#b5652a',4)}S.label([3.75,-1.55,.2],W.load?'load':'open circuit',C.fg);
+ S.label([-1.7,-2.3,.3],'primary N₁',C.fg);S.label([1.7,-2.3,.3],'secondary N₂',C.fg);
+ const sv=sgn(s.v);if(sv){S.arrow([-4.35,-.75*sv,.2],[-4.35,.75*sv,.2],C.accent,4,'v₁')}
+ /* currents on the front of each coil: rightward = MMF upward in that limb */
+ const front=(x,dir,col,n)=>{for(let j=0;j<n;j++){const y=-.55+j*(1.1/(n-1||1));S.arrow([x-.45*dir,y,.72],[x+.45*dir,y,.72],col,4)}};
+ const i1d=sgn(s.i1);if(st>=2&&i1d){front(-1.7,i1d,C.copper,st>=6&&s.i2?3:2);S.label([-1.7,.82,.8],st>=6&&Math.abs(s.i2)>.04?'i₁ = i₀ + i₂′':'magnetising i₀',C.copper)}
+ /* main flux: positive = clockwise (up the left limb) */
+ if(st>=3){const loop=[[-1.7,-1.65,.34],[-1.7,0,.34],[-1.7,1.65,.34],[0,1.65,.34],[1.7,1.65,.34],[1.7,0,.34],[1.7,-1.65,.34],[0,-1.65,.34],[-1.7,-1.65,.34]],amp=Math.abs(s.phi),d=sgn(s.phi);
+  S.path(loop,C.field,1+7*amp,.85);if(d){for(const k of [0,2,4,6]){const a=loop[k],b=loop[k+1],m=mul(add(a,b),.5),u=norm(sub3(b,a));S.arrow(sub3(m,mul(u,.35*d)),add(m,mul(u,.35*d)),C.field,5)}}
+  S.label([0,1.65,.5],d?`main flux Φ ${d>0?'clockwise':'anticlockwise'}`:'Φ = 0, changing fastest',C.field,0,-20)}
+ if(st>=4){if(!W.dc&&sv){S.arrow([4.4,-.75*sv,.2],[4.4,.75*sv,.2],C.north,4,'e₂')}S.label([0,.35,.5],W.dc?'steady DC: e₂ = 0':'same volts in every turn',C.fg)}
+ const i2d=sgn(s.i2);if(i2d){front(1.7,i2d,C.north,2);S.label([1.7,.82,.8],'load current i₂',C.north);
+  S.arrow([1.05,-.5*i2d,.8],[1.05,.5*i2d,.8],C.north,6,"i₂'s own flux");
+  if(st>=6)S.arrow([-1.05,.5*i2d,.8],[-1.05,-.5*i2d,.8],C.copper,3,null,[5,4]);
+  /* instantaneous power flow */
+  if(st>=6){const wire=[[3.1,1.2,.5],[3.7,1.2,.2],[3.75,.45,.45]],w2=[[-3.75,.45,.45],[-3.7,1.2,.2],[-3.1,1.2,.5]];for(const q of [w2,wire])for(let j=0;j<3;j++){const u=(W.flow*.7+j/3)%1,k=u<.5?0:1,f=u*2-k;S.dot(add(mul(q[k],1-f),mul(q[k+1],f)),6,C.accent)}}}
+ S.flush();
+ const sc=fit($('wScope')),tr=(f,c,m=1)=>({c,max:m,pts:[...Array(91)].map((_,j)=>[j*4,f(rad(j*4))])});
+ graph(sc.g,0,2,sc.w,92,'v₁ (teal) and e₂ at the dotted terminal (red)',1,[tr(t=>W.dc?1:Math.sin(t),C.accent,1.1),...(st>=4?[tr(t=>W.dc?0:.6*Math.sin(t),C.north,1.1)]:[])],360);
+ graph(sc.g,0,102,sc.w,92,'flux Φ',1,st>=3?[tr(t=>W.dc?1:-Math.cos(t),C.field,1.15)]:[],360);
+ graph(sc.g,0,202,sc.w,92,'currents: primary (copper), load (red)',1,st>=2?[tr(t=>{const im=W.dc?1:-.3*Math.cos(t);return im+(st>=6&&W.load&&!W.dc?.8*Math.sin(t):0)},C.copper,1.2),...(st>=5&&W.load&&!W.dc?[tr(t=>.8*Math.sin(t),C.north,1.2)]:[])]:[],360);
+ if(!W.dc){const x=W.th/360*sc.w;line(sc.g,x,2,x,294,C.fg,1.5)}
+ const word=(x,a,b)=>sgn(x)?(x>0?a:b):'zero';
+ const T=W.dc?['A DC source is applied. Its voltage does not alternate.','The current climbs until only the winding resistance limits it. It is very large.','The flux becomes steady and the core saturates. A real unit must not be fed like this.','A steady flux induces <b>no EMF</b> in the secondary. Only a brief pulse occurs at switch-on and switch-off.','No secondary EMF, so no load current.','No steady power is transferred. The primary power becomes heat.']:
+ ['The source applies an alternating voltage to the primary. It reverses every half cycle.','A small primary current i₀ sets up the flux. Here only its magnetising part is drawn, in step with the flux. A real i₀ also has a small core-loss part.','This current drives flux round the iron core. The flux <b>alternates</b> and lags v₁ by 90°. It links both windings.','The changing flux induces voltage in <b>every turn of both windings</b>. At the dotted terminals v₁ and e₂ have the same polarity. The primary induced EMF opposes the supply. This happens even with the secondary open.',W.load?'The secondary EMF drives load current. By Lenz\'s law, the flux made by i₂ <b>opposes the main flux produced by the primary</b>: see the red arrow beside the secondary.':'The secondary is open, so no current flows, although its EMF is present. Connect the load.',W.load?'The opposing ampere-turns would weaken the flux, so the primary <b>draws extra current i₂′</b> to cancel them (dashed arrow). The flux stays nearly unchanged, and the supply now delivers the load power.':'With no load there is no extra primary current. Only i₀ flows.'];
+ html('wWhy',`<b>Stage ${st}.</b> ${T[st-1]}`+(st>=6&&W.load&&!W.dc?' Dots show energy moving from source to load at power factor 1. Instantaneous power falls to zero twice each cycle.':''));
+ const l=(t,v)=>`<div>${t}: <span class="live">${v}</span></div>`;
+ html('wNow',l('v₁ (dotted end)',W.dc?'steady +':word(s.v,'positive','negative'))+(st>=3?l('Flux',word(s.phi,'clockwise','anticlockwise'))+l('Flux change',W.dc?'none':word(Math.sin(rad(W.th)),'toward clockwise','toward anticlockwise')):'')+(st>=4?l('e₂ (dotted end)',W.dc?'0':word(s.e2,'positive','negative')):'')+(st>=5?l('i₂ out of dotted end',s.i2?word(s.i2,'positive','negative'):'0'):'')+(st>=2?l('i₁ into dotted end',word(s.i1,'positive','negative')):''));
+ $('wAng').value=Math.floor(W.th);put('wAngV',W.dc?'(not used for DC)':Math.round(W.th)+'°');press('[data-wst]',b=>+b.dataset.wst===st);press('#wRun',()=>W.run);press('#wHold',()=>!W.run);press('#wDC',()=>W.dc);press('#wLoad',()=>W.load)}
+
+/* ---------- electrical model (shared by Design and Power flow) ---------- */
+const MAT={crgo:{n:'CRGO',w:1.0,Br:1.5,knee:1.88,rho:7650},crno:{n:'non-oriented steel',w:2.8,Br:1.5,knee:1.65,rho:7700},amor:{n:'amorphous metal',w:.22,Br:1.35,knee:1.52,rho:7180}};
+const VG={Dyn11:['D','y',11],Dyn1:['D','y',1],Yyn0:['Y','y',0],YNd1:['Y','d',1],YNd11:['Y','d',11]};
+const HVR=11000,LVR=433,R3=Math.sqrt(3);
+function design(){const kva=+$('kva').value,S=kva*1000,[hc,lc,clk]=VG[$('vg').value],k=kva/1000;
+ const A=+$('area').value*Math.sqrt(k),N1=+$('n1').value,N2=+$('n2').value,J=+$('jd').value,m=MAT[$('mat').value],lam=$('lam').value,al=$('wind').value==='al';
+ const Vph1r=hc==='D'?HVR:HVR/R3,Vph2r=lc==='d'?LVR:LVR/R3,I1r=S/3/Vph1r,I2r=S/3/Vph2r,rho=al?3.46e-8:2.1e-8;
+ const size=Math.pow(k,.25),mlt1=1.25*size,mlt2=.92*size,a1=I1r/J,a2=I2r/J,R1=rho*N1*mlt1/(a1*1e-6),R2=rho*N2*mlt2/(a2*1e-6);
+ const mass=m.rho*A*5.0*size,H=+$('hgt').value*size,gap=+$('gap').value/1000,deff=gap+(.04+.03)*size/3*(al?1.25:1)*Math.sqrt(2.8/J);
+ const X1=2*PI*50*4*PI*1e-7*N1*N1*(mlt1+mlt2)/2*deff/H; /* ohm per HV phase at 50 Hz */
+ return{kva,S,hc,lc,clk,A,N1,N2,J,m,lam,al,Vph1r,Vph2r,I1r,I2r,a1,a2,R1,R2,mass,X1,deff,H,gap}}
+function coreLoss(d,Bm,f){const w=d.m.w*Math.pow(Bm/d.m.Br,2)*(1+Math.pow(Math.max(0,Bm-d.m.knee+.1)/.25,2))*1.2*d.mass,fr=f/50,t=d.lam==='solid'?null:+d.lam/.27;
+ return w*(.6*fr+.4*fr*fr*(t===null?60:t*t))}
+const imag=(d,Bm)=>Math.min(1.5,.006*(Bm/1.6)*(1+Math.exp(Math.min(12,(Bm-d.m.knee)/.06))));
+/* o: side, V (line), f, tap, load (pu), pf, lead(+1 lag, -1 lead) */
+function solve(d,o){const hvFed=o.side==='hv',N1e=d.N1*(1+.025*o.tap),Vin=o.V/(((hvFed?d.hc:d.lc).toUpperCase()==='D')?1:R3),Np=hvFed?N1e:d.N2,Ns=hvFed?d.N2:N1e;
+ const Bm=Vin/(4.443*o.f*Np*d.A),E=Vin*Ns/Np,VsR=hvFed?d.Vph2r:d.Vph1r,IsR=d.S/3/VsR,IpR=hvFed?d.I1r:d.I2r;
+ const kk=(Ns/N1e)**2,k2=(Ns/d.N2)**2,R=d.R1*(1+.025*o.tap*.4)*kk+d.R2*k2,X=d.X1*kk*(o.f/50)*(1+.025*o.tap)**2,Rs=R*1.1;
+ const phL=o.lead*Math.acos(o.pf),ZL=o.load>0?VsR/(IsR*o.load):1e12,zr=ZL*Math.cos(phL),zx=ZL*Math.sin(phL)*(zrf(o.f,o.lead)),tr=Rs+zr,tx=X+zx,mag=Math.hypot(tr,tx);
+ const I2=o.load>0?E/mag:0,V2=o.load>0?I2*Math.hypot(zr,zx):E,phi=o.load>0?Math.atan2(zx,zr):phL;
+ const Pout=3*V2*I2*Math.cos(phi),Pcu=3*I2*I2*Rs,Pfe=coreLoss(d,Bm,o.f),Pin=Pout+Pcu+Pfe,Qin=3*I2*I2*tx;
+ const I0=imag(d,Bm)*IpR,Ic=Pfe/(3*Vin),Im=Math.sqrt(Math.max(0,I0*I0-Ic*Ic)),Qm=3*Vin*Im;
+ const Sin=Math.hypot(Pin,Qin+Qm),Ip=Sin/(3*Vin);
+ const zb=VsR/IsR,pctR=Rs/zb*100,pctX=d.X1*(Ns/d.N1)**2/zb*100,pctZ=Math.hypot(pctR,pctX);
+ const lineS=(hvFed?d.lc:d.hc).toUpperCase()==='D'?1:R3,lineP=(hvFed?d.hc:d.lc).toUpperCase()==='D'?R3:1;
+ return{hvFed,N1e,Vin,Np,Ns,Bm,E,VsR,IsR,IpR,R:Rs,X,I2,V2,phi,Pout,Pcu,Pfe,Pin,Qin:Qin+Qm,Sin,Ip,I0:Math.hypot(Ic,Im),eff:Pin>0?Pout/Pin:0,reg:(E-V2)/E,pctR,pctX,pctZ,Vout:V2*lineS,Eout:E*lineS,Iout:I2*(lineS===1?R3:1),Iin:Ip*lineP,loadPu:I2/IsR,priPu:Ip/IpR,pfin:Sin?Pin/Sin:0}}
+/* inductive reactance rises with frequency, capacitive reactance falls */
+function zrf(f,lead){return lead>0?f/50:50/f}
+const kw=w=>Math.abs(w)>=1e6?(w/1e6).toFixed(2)+' MW':Math.abs(w)>=1e3?(w/1e3).toFixed(Math.abs(w)>=1e5?0:1)+' kW':w.toFixed(0)+' W';
+const rd=a=>a.map(([t,v])=>`<div>${t}<span>${v}</span></div>`).join('');
+const al=(c,t)=>`<div class="alarm ${c}">${t}</div>`;
+const rated=d=>solve(d,{side:'hv',V:HVR,f:50,tap:0,load:1,pf:1,lead:1});
+
+/* ---------- 4. design ---------- */
+function drawDesign(){const d=design(),r=rated(d),nl=solve(d,{side:'hv',V:HVR,f:50,tap:0,load:0,pf:1,lead:1});
+ const {S}=scene('dStage',CAM.d,430,78,360,220),t=.62*Math.sqrt(+$('area').value/.039),n2=Math.round(6+d.N2/3),n1=Math.round(8+d.N1/50),hh=2.3*(+$('hgt').value/.5),rhv=.62+(+$('gap').value-10)/250,col=d.lam==='solid';
+ if($('ctype').value==='core'){const sy=Math.min(1.1,Math.max(.8,hh/2.3));pCore(S,{t});pLV(S,{n:n2,h:Math.min(2.4,hh),cut:true});pHV(S,{n:n1,r:rhv,h:Math.min(2.35,hh*.92),cut:true});
+  if(col)S.label([0,1.7,t/2+.1],'solid block: large eddy currents',C.north);S.label([-1.7,-2.3,.6],'LV inside, HV outside (cut open)',C.fg,80,0)}
+ else{const hw=Math.min(2.4,hh);bx(S,[0,0,0],t*1.5,2.7,t,TC.core,1,6);for(const x of [-1.75,1.75])bx(S,[x,0,0],t*.75,2.7,t,TC.core,1,6);for(const y of [-1.65,1.65])bx(S,[0,y,0],3.5+t*.75,.6,t,TC.core2,1,1,8);
+  coil(S,0,t*.9+.12,hw,n2,wcol(),4.5,true);coil(S,0,rhv+.38,hw*.92,n1,hvcol(),2.8,true);S.label([0,-2.35,.6],'shell type, one phase shown: flux splits into two outer limbs',C.fg)}
+ S.flush();
+ html('dRead',rd([['Volts per turn',(d.Vph2r/d.N2).toFixed(2)+' V'],['Peak flux density',r.Bm.toFixed(2)+' T'],['No-load LV, HV at 11 kV',nl.Eout.toFixed(0)+' V'],['Core loss',kw(nl.Pfe)],['Load loss at rated current',kw(3*d.I2r**2*r.R)],['Impedance, %Z',r.pctZ.toFixed(2)+'%'],['Efficiency, full load, pf 1',(solve(d,{side:'hv',V:HVR,f:50,tap:0,load:1,pf:1,lead:1}).eff*100).toFixed(2)+'%'],['Core mass, estimate',d.mass.toFixed(0)+' kg']]));
+ let a='';const err=(nl.Eout-LVR)/LVR*100;
+ if(r.Bm>d.m.knee)a+=al('bad',`Core saturates: ${r.Bm.toFixed(2)} T is above about ${d.m.knee} T for ${d.m.n}. Magnetising current and heating rise sharply. Add turns (both windings) or core area.`);
+ else if(r.Bm>d.m.knee-.15)a+=al('warn',`Flux density is close to the knee of ${d.m.n}. There is little margin for overvoltage.`);
+ if(Math.abs(err)>2.5)a+=al('warn',`No-load LV voltage is ${sg(err,1)}% from 433 V. The turns do not match the rating for ${$('vg').value}. Press "Match HV turns to 11 kV".`);
+ if(d.lam==='solid')a+=al('bad','A solid core causes very large eddy current loss. Real transformers use laminations.');
+ if(d.J>3.5)a+=al('warn','High current density: smaller conductor, more copper loss and heating.');
+ html('dAlarm',a||al('ok','Flux density and voltage ratio are in a reasonable teaching range. This does not verify thermal, insulation or short-circuit design.'));
+ put('areaV',d.A.toFixed(4)+' m² actual');put('n2V',d.N2);put('n1V',d.N1);put('jdV',d.J.toFixed(1)+' A/mm²');put('gapV',$('gap').value+' mm');put('hgtV',(+$('hgt').value).toFixed(2)+' m at 1000 kVA');
+ put('lamNote',d.m===MAT.amor?'Amorphous ribbon is far thinner than these sheets and has its own build. The sheet selector does not apply to it; its loss is the amorphous estimate.':'Insulation between sheets breaks up eddy current paths.');if(d.m===MAT.amor)$('lam').value='0.27';$('lam').disabled=d.m===MAT.amor;
+ const L=v=>`<span class="live">${v}</span>`;
+ html('dEq',`<div>HV phase: ${d.hc==='D'?'delta, V = 11000':'star, V = 11000/√3'} = ${L(d.Vph1r.toFixed(0))} V</div><div>LV phase: ${d.lc==='d'?'delta, V = 433':'star, V = 433/√3'} = ${L(d.Vph2r.toFixed(0))} V</div>
+ <div class="big">Bm = V/(4.443·f·N₁·A)</div><div>= ${L(d.Vph1r.toFixed(0))}/(4.443×50×${L(d.N1)}×${L(d.A.toFixed(4))}) = ${L(r.Bm.toFixed(2))} T</div>
+ <div>N₁ for rated ratio = N₂·V₁/V₂ = ${L((d.N2*d.Vph1r/d.Vph2r).toFixed(0))}</div>
+ <div>HV phase current = S/(3·V₁) = ${L(d.I1r.toFixed(1))} A</div><div>LV phase current = S/(3·V₂) = ${L(d.I2r.toFixed(0))} A</div>
+ <div>Conductor a = I/J: HV ${L(d.a1.toFixed(1))}, LV ${L(d.a2.toFixed(0))} mm²</div><div>R = ρ·N·(mean turn length)/a</div><div>HV ${L(d.R1.toFixed(2))} Ω, LV ${L((d.R2*1000).toFixed(3))} mΩ per phase</div>
+ <div class="big">%Z = √(%R² + %X²)</div><div>= √(${L(r.pctR.toFixed(2))}² + ${L(r.pctX.toFixed(2))}²) = ${L(r.pctZ.toFixed(2))}%</div><div>Leakage X ∝ N²·turn length·width/height</div><div>3-phase through fault, stiff source:</div><div>≈ rated current × ${L((100/r.pctZ).toFixed(1))}</div>`);
+ const e=fit($('dEff')),pts=[],vals=[];for(let i=5;i<=150;i+=5){const q=solve(d,{side:'hv',V:HVR,f:50,tap:0,load:i/100,pf:1,lead:1});vals.push([q.loadPu*100,q.eff*100])}
+ const mx=Math.max(...vals.map(v=>v[1])),lo=Math.floor(Math.min(...vals.map(v=>v[1]))-0.5),X=x=>44+x/150*(e.w-56),Y=y=>14+(100-y)/(100-lo)*(e.h-48),g=e.g;
+ for(let i=0;i<=4;i++){const y=lo+(100-lo)*i/4;line(g,44,Y(y),e.w-12,Y(y),C.line,1);text(g,y.toFixed(1),40,Y(y),C.muted,12,'right')}for(let x=0;x<=150;x+=25)text(g,String(x),X(x),e.h-22,C.muted,12);text(g,'load current, % of rated',e.w/2,e.h-6,C.muted,12);
+ g.beginPath();vals.forEach((v,i)=>i?g.lineTo(X(v[0]),Y(v[1])):g.moveTo(X(v[0]),Y(v[1])));g.strokeStyle=C.accent;g.lineWidth=3;g.stroke();const best=vals.find(v=>v[1]===mx);disc(g,X(best[0]),Y(mx),6,C.north);
+ const x0=Math.sqrt(nl.Pfe/(3*d.I2r**2*r.R))*100;put('dEffNote',`Efficiency (%) at power factor 1. It peaks where load loss equals core loss, near ${x0.toFixed(0)}% of rated current: peak about ${mx.toFixed(2)}%.`);
+ html('typeNote',$('ctype').value==='core'?'<b>Core type:</b> each limb carries the windings of one phase, and the coils surround the iron. It is common in distribution and power transformers.':'<b>Shell type:</b> the iron surrounds more of the windings and the flux has two return paths. Winding arrangements differ too. <b>In this lab the choice changes only the picture and notes</b>; the calculations keep the same values, because a real shell-type design needs its own dimensions.')}
+
+/* ---------- 5. power flow ---------- */
+const E={on:false,cut:true,flow:0,spin:0};
+function fillV(){const hv=$('side').value==='hv';$('vsel').innerHTML=(hv?[['3300','3.3 kV'],['6600','6.6 kV'],['10450','10.45 kV'],['11000','11 kV (rated)'],['11550','11.55 kV'],['12100','12.1 kV'],['33000','33 kV (wrong supply)']]:[['230','230 V'],['400','400 V'],['415','415 V'],['433','433 V (rated)'],['455','455 V'],['11000','11 kV (wrong supply)']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('vsel').value=hv?'11000':'433'}
+function opState(){const d=design(),o={side:$('side').value,V:+$('vsel').value,f:+$('freq').value,tap:+$('tap').value,load:+$('load').value/100,pf:+$('pf').value,lead:+$('pft').value},dc=$('kind').value==='dc';return{d,o,dc,q:solve(d,o)}}
+function protection(s){const {d,o,q,dc}=s,rVin=o.side==='hv'?HVR:LVR;
+ if(dc)return{trip:'DC supply: no steady transformer action. Only winding resistance limits the current, so it would be very large. The protection opens the breaker.'};
+ if(o.V>rVin*1.3)return{trip:'Supply voltage is far above this winding\'s rating. In reality the insulation and core are in danger. The lab keeps the breaker open.'};
+ const vf=q.Bm/rated(d).Bm,sat=q.Bm>d.m.knee+.12;
+ if(sat||vf>1.25)return{trip:`Severe overfluxing: peak flux density ${q.Bm.toFixed(2)} T (${(vf*100).toFixed(0)}% of this design's rated value). Magnetising current surges and the core overheats.`,vf};
+ return{vf}}
+function thermal(s){const {d,q}=s,r=rated(design()),std=design(),on=$('cool').value==='onaf',amb=+$('amb').value;
+ /* the cooler is sized once for the rating, with reference losses of 1.2% of rating */
+ const ref=.012*d.S,rise=45*Math.pow((q.Pcu+q.Pfe)/ref,.8)*(on?.72:1),oil=amb+rise,hot=oil+22*Math.pow(q.loadPu,1.6)*(d.J/2.8)**2;return{oil,hot,onaf:on}}
+function drawPower(dt){const s=opState(),{d,o,q,dc}=s,pr=protection(s);if(pr.trip&&E.on){E.on=false;E.why=pr.trip}
+ const on=E.on,th=thermal(s),hvFed=o.side==='hv';if(on&&!calm){E.flow+=dt;if(th.onaf)E.spin+=dt*9}
+ const {S}=scene('eStage',CAM.e,520,50,350,285);
+ unit(S,{cut:E.cut,tap:o.tap,spin:E.spin,lab:true,step:$('cool').value==='onaf'?15:14});
+ /* supply and load blocks */
+ const hvEnd=[-5.6,3.55,-.9],lvEnd=[5.9,.6,1.6];
+ bx(S,hvEnd,.9,1.3,.8,C.accent,1,2);S.label(add(hvEnd,[0,1.1,0]),hvFed?(dc?'DC supply':'supply'):(on?'HV load':'HV load, off'),C.fg);
+ bx(S,lvEnd,.9,1.3,.8,TC.porc,1,2);S.label(add(lvEnd,[0,-1.05,0]),hvFed?'LV load':(dc?'DC supply':'supply'),C.fg);
+ const ph=['ph-r','ph-y','ph-b'],hvP=HVX.map((x,i)=>[[hvEnd[0]+.45,3.75-.2*i,-.9],[-4.2,4.35-.22*i,-.9-.1*i],[x,4.35-.22*i,-.55],[x,3.45,-.55],[x,2.15,-.55],[x,1.5,-.55],[LIMB[i],1.05,-.5]]);
+ const lvP=LVX.slice(1).map((x,i)=>[[LIMB[i],1.15,.46],[x,1.5,.6],[x,2.85,.6],[x,3.1+.17*i,1.1+.13*i],[4.9,3.1+.17*i,1.2+.13*i],[lvEnd[0],1.25,1.4+.15*i]]);
+ const along=(pts,u)=>{const L=pts.slice(1).map((p,i)=>Math.hypot(...sub3(p,pts[i]))),T=L.reduce((a,b)=>a+b,0);let x=u*T,i=0;while(i<L.length-1&&x>L[i]){x-=L[i];i++}return add(pts[i],mul(sub3(pts[i+1],pts[i]),x/L[i]))};
+ const powered=on&&q.loadPu>.005;
+ [hvP,lvP].forEach((set,side)=>set.forEach((pts,i)=>{S.path(pts,C[ph[i]],3);const fedSide=(side===0)===hvFed;
+  if(on&&(fedSide||powered)){const path=hvFed?pts:[...pts].reverse(),n=7,speed=.12+.35*Math.min(1.2,powered?q.loadPu:.1);for(let j=0;j<n;j++){const u=(E.flow*speed+j/n+i*.04)%1;S.dot(along(path,u),powered?3.5+3*Math.min(1,q.loadPu):2.5,C.accent)}
+   S.cone(along(path,.62),along(path,.66),C.accent,15)}}));
+ S.path([[LVX[0],2.85,.6],[LVX[0],3.65,1.6],[4.9,3.65,1.7],[lvEnd[0],1.25,1.9]],C.muted,2,.8,[6,5]);
+ /* alternating core flux, three limbs 120° apart, slow motion */
+ if(on&&E.cut){LIMB.forEach((x,i)=>{const f=Math.sin(E.flow*2-i*2*PI/3);if(Math.abs(f)>.12)S.arrow([x,-.9*f,.78],[x,.9*f,.78],C.field,2+4*Math.abs(f),i===1?'core flux':null)})}
+ if(on){for(let j=0;j<12;j++){const x=-2.4+(j%6)*.95,u=(E.flow*.35+j*.17)%1;if((th.oil-+$('amb').value)>4)S.path([[x,1.7+u*1.2,-1.8],[x+.12,1.85+u*1.2,-1.8],[x,2+u*1.2,-1.8]],C.north,2,(1-u)*Math.min(1,(th.oil-+$('amb').value)/40))}}
+ S.flush();
+ const hvV=hvFed?o.V:q.Vout,lvV=hvFed?q.Vout:o.V,hvI=hvFed?q.Iin:q.Iout,lvI=hvFed?q.Iout:q.Iin,z=v=>on?v:'0';
+ html('eRead',rd([['HV voltage',on?(hvV/1000).toFixed(2)+' kV':'0 kV'],['HV line current',z(hvI.toFixed(1))+' A'],['LV voltage',z(lvV.toFixed(0))+' V'],['LV line current',z(lvI.toFixed(0))+' A'],['Input power',on?kw(q.Pin):'0 W'],['Output power',on?kw(q.Pout):'0 W'],['Efficiency',on?(q.eff*100).toFixed(2)+'%':'–'],['Frequency',on?o.f+' Hz':'–'],['Top oil, steady',on?th.oil.toFixed(0)+' °C':$('amb').value+' °C'],['Winding hot spot, steady',on?th.hot.toFixed(0)+' °C':$('amb').value+' °C']]));
+ let a='';if(!on)a=E.why?al('bad','<b>Breaker open (tripped).</b> '+E.why):al('ok','Breaker open. Choose the supply and load, then close the breaker.');
+ else{if(pr.vf>1.05)a+=al('warn',`Overfluxing: flux density is ${(pr.vf*100).toFixed(0)}% of rated (V/f effect, including tap).`);
+  const worst=Math.max(q.loadPu,q.priPu);if(worst>1.0)a+=al(worst>1.2?'bad':'warn',`Overload: winding current is ${(worst*100).toFixed(0)}% of rating. How long this is acceptable depends on temperature and loading limits. This lab does not trip on overload.`);
+  if(th.hot>110)a+=al('bad','Winding hot spot is very high. Insulation ages quickly; in service, alarm or trip settings would act. Reduce load or improve cooling.');else if(th.oil>90)a+=al('warn','Top oil temperature is high.');
+  if(Math.abs(q.Eout/(hvFed?LVR:HVR)-1)>.07)a+=al('warn',`No-load output is ${q.Eout.toFixed(0)} V, away from the ${hvFed?'433 V':'11 kV'} rating. Check supply voltage, tap and design turns.`);
+  if(!a)a=al('ok','Energised. Operating values are within this lab\'s teaching limits.')}
+ html('eAlarm',a);put('brk',on?'Open breaker':'Close breaker');$('tap').disabled=on;$('side').disabled=on;
+ put('freqV',dc?'not used':o.f+' Hz');put('tapV',sg(o.tap*2.5,1)+'%, N₁ = '+q.N1e.toFixed(0));put('loadV',Math.round(o.load*100)+'%');put('pfV',o.pf.toFixed(2));put('ambV',$('amb').value+' °C');press('#brk',()=>on);press('#eCut',()=>E.cut);
+ /* power flow bar diagram */
+ {const {g,w,h}=fit($('eFlow'));if(!on){text(g,'Close the breaker to see where the power goes.',w/2,h/2,C.muted,15)}else{const H=100,sc=H/Math.max(q.Pin,1),y=30,x1=w*.30,x2=w*.68;
+   const ho=Math.max(2,q.Pout*sc),hc=Math.max(3,q.Pcu*sc),hf=Math.max(3,q.Pfe*sc);
+   g.fillStyle=C.accent;g.globalAlpha=.85;g.fillRect(4,y,x1-4,ho+hc+hf);g.fillRect(x1,y,w-x1-18,ho);head(g,w-4,y+ho/2,0,C.accent,Math.max(14,ho*.5));g.globalAlpha=1;
+   g.fillStyle=C.north;g.fillRect(x1,y+ho+1,26,hc);g.fillRect(x1,y+ho+hc+2,26,hf);
+   line(g,x1+26,y+ho+hc/2,x2-70,160,C.north,Math.min(12,hc));line(g,x1+13,y+ho+hc+hf,x1+13,185,C.north,Math.min(12,hf));
+   const fs=w<500?11.5:14;text(g,'input '+kw(q.Pin),6,14,C.fg,fs,'left',600);text(g,'output '+kw(q.Pout),w-6,14,C.fg,fs,'right',600);text(g,'copper (load) loss '+kw(q.Pcu),w-6,166,C.north,fs,'right',600);text(g,'core loss '+kw(q.Pfe),6,200,C.north,fs,'left',600);
+   if(w>500)text(g,'Loss bars have a minimum width so that small losses stay visible.',w-6,h-8,C.muted,11,'right')}}
+ /* phasors: V2 reference */
+ {const {g,w,h}=fit($('ePhasor'));if(!on||q.loadPu<.005){text(g,on?'No load current. E₂ = V₂.':'Breaker open.',w/2,h/2,C.muted,15);put('ePhNote','')}else{
+   const ox=w*.16,oy=h*.5,L=w*.62,MAG=4,phi=q.phi,cur=[Math.cos(-phi),Math.sin(-phi)],V=[L,0],ur=q.I2*q.R/q.V2*L*MAG,ux=q.I2*q.X/q.V2*L*MAG;
+   const IR=[cur[0]*ur,cur[1]*ur],IX=[-cur[1]*ux,cur[0]*ux],E2=[V[0]+IR[0]+IX[0],IR[1]+IX[1]],pt=v=>[ox+v[0],oy-v[1]];
+   const seg=(a,b,c,lab,dx,dy)=>{const p=pt(a),r=pt(b);arrow(g,...p,...r,c,3);text(g,lab,clamp((p[0]+r[0])/2+dx,30,w-30),(p[1]+r[1])/2+dy,c,14,'center',600)};
+   seg([0,0],V,C.accent,'V₂',-20,14);seg(V,[V[0]+IR[0],IR[1]],C.copper,'I·R',0,16);seg([V[0]+IR[0],IR[1]],E2,C.field,'j I·X',30,0);seg([0,0],E2,C.fg,'E₂',20,-14);
+   const il=w*.4*Math.min(1.3,.35+q.loadPu*.6);seg([0,0],[cur[0]*il,cur[1]*il],C.north,'I₂',24,cur[1]<0?14:-10);
+   put('ePhNote',`I₂ ${phi>.001?'lags':phi<-.001?'leads':'is in phase with'} V₂ by ${Math.abs(phi*180/PI).toFixed(1)}°. E₂ = V₂ + I₂(R + jX). The two voltage drops are drawn ${MAG} times larger than scale so you can see them.`)}}
+ /* vector group clock */
+ {const {g,w,h}=fit($('eClock')),cx=w/2,cy=h/2,R=Math.min(w,h)/2-34;disc(g,cx,cy,R,null,C.line,2);for(let i=0;i<12;i++){const a=i/12*2*PI-PI/2;text(g,String(i||12),cx+(R+15)*Math.cos(a),cy+(R+15)*Math.sin(a),C.muted,13)}
+  const hand=(hr,len,col,lab)=>{const a=hr/12*2*PI-PI/2;arrow(g,cx,cy,cx+len*Math.cos(a),cy+len*Math.sin(a),col,5);text(g,lab,cx+(len*.62)*Math.cos(a)+(hr===0?34:0),cy+(len*.62)*Math.sin(a)-(hr===0?0:14),col,14,'center',600)};
+  if(d.clk===0){hand(0,R-6,C.copper,'HV');hand(0,R*.5,C.accent,'LV')}else{hand(0,R-6,C.copper,'HV at 12');hand(d.clk,R*.7,C.accent,'LV')}
+  const sh=d.clk===0?'is in phase with':d.clk===11?'leads HV by 30° at':d.clk===1?'lags HV by 30° at':'';
+  put('eVgNote',`${$('vg').value}: HV is ${d.hc==='D'?'delta':'star'}, LV is ${d.lc==='d'?'delta':'star'}. With positive phase sequence, corresponding LV phase-to-neutral phasor ${sh} ${d.clk===0?'HV':'LV clock position '+d.clk}. ${/n/i.test($('vg').value)?'N or n shows that a neutral is brought out.':''}`);}
+ /* chain */
+ const L=v=>`<span class="live">${v}</span>`;
+ html('eEq',dc?'<div class="big">dΦ/dt = 0 in steady DC</div><div>so the secondary EMF is 0</div><div>primary current ≈ V/R only</div>':`<div>Input phase voltage = ${L(q.Vin.toFixed(1))} V</div><div class="big">Bm = V/(4.443·f·N·A) = ${L(q.Bm.toFixed(2))} T</div><div>E_out = V_in × N_out/N_in</div><div>= ${L(q.Vin.toFixed(0))}×${L(q.Ns.toFixed(0))}/${L(q.Np.toFixed(0))} = ${L(q.E.toFixed(1))} V/phase</div><div>Output side: I = E/|Z_T + Z_load| = ${L(q.I2.toFixed(1))} A/phase</div><div>V_out per phase = ${L(q.V2.toFixed(1))} V</div><div class="big">Regulation = (E−V)/E = ${L((q.reg*100).toFixed(2))}%</div><div>P_out = 3·V·I·cos φ = ${L(kw(q.Pout))}</div><div>P_cu = 3·I²·R (with stray) = ${L(kw(q.Pcu))}</div><div>P_core = ${L(kw(q.Pfe))}</div><div>P_in = P_out + P_cu + P_core = ${L(kw(q.Pin))}</div><div class="big">η = P_out/P_in = ${L((q.eff*100).toFixed(2))}%</div><div>Input: ${L((q.Sin/1000).toFixed(1))} kVA, pf ${L(q.pfin.toFixed(3))}</div><div>No-load current ≈ ${L(q.I0.toFixed(2))} A/phase</div>`)}
+
+/* ---------- controls ---------- */
+const on=(id,fn)=>$(id).addEventListener('click',fn),each=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.addEventListener('click',()=>fn(b)));
+$('pList').innerHTML=PARTS.map((p,i)=>`<button data-part="${i}">${i+1}. ${p[0]}</button>`).join('');
+each('[data-part]',b=>P.i=+b.dataset.part);on('pPrev',()=>P.i=(P.i+14)%15);on('pNext',()=>P.i=(P.i+1)%15);on('pSpin',()=>P.spin=!P.spin);
+on('bNext',()=>{B.play=false;B.step=Math.min(15,B.step+1)});on('bBack',()=>{B.play=false;B.step=Math.max(1,B.step-1)});on('bPlay',()=>{B.play=!B.play;B.t=0;if(B.play){B.step=1;$('bExp').value=0}});on('bAll',()=>{B.play=false;B.step=15;$('bExp').value=0});on('bCut',()=>B.cut=!B.cut);$('bStep').addEventListener('input',e=>{B.play=false;B.step=+e.target.value});
+each('[data-wst]',b=>W.st=+b.dataset.wst);on('wRun',()=>W.run=true);on('wHold',()=>W.run=false);on('wDC',()=>W.dc=!W.dc);on('wLoad',()=>W.load=!W.load);$('wAng').addEventListener('input',e=>{W.run=false;W.th=+e.target.value});
+const matchTurns=()=>{const d=design();$('n1').value=Math.round(d.N2*d.Vph1r/d.Vph2r)};
+$('vg').addEventListener('change',()=>{const k=+$('kva').value/1000;$('n2').value=Math.round((VG[$('vg').value][1]==='d'?31:18)/Math.sqrt(k));matchTurns();E.on=false;E.why=''});
+/* turns per phase scale with rating so that flux density stays in range */
+$('kva').addEventListener('change',()=>{const d=design(),k=d.kva/1000;$('n2').value=Math.round((d.lc==='d'?31:18)/Math.sqrt(k));matchTurns();E.on=false;E.why=''});
+$('side').addEventListener('change',()=>{fillV();E.why=''});for(const id of ['vsel','kind','freq'])$(id).addEventListener('input',()=>E.why='');
+on('brk',()=>{if(E.on){E.on=false;E.why='';return}const p=protection(opState());if(p.trip){E.why=p.trip}else{E.why='';E.on=true}});on('eCut',()=>E.cut=!E.cut);
+fillV();
+function local(cv,ev){const r=cv.getBoundingClientRect();return[(ev.clientX-r.left),(ev.clientY-r.top)]}
+for(const [id,key] of [['pStage','p'],['bStage','b'],['wStage','w'],['eStage','e']]){const cv=$(id);let last=null;
+ cv.addEventListener('pointerdown',ev=>{last=local(cv,ev);cv.setPointerCapture(ev.pointerId);if(key==='p')P.spin=false});
+ cv.addEventListener('pointermove',ev=>{if(!last)return;const p=local(cv,ev);CAM[key].yaw=CAM[key].yaw-(p[0]-last[0])*.009;CAM[key].pitch=clamp(CAM[key].pitch+(p[1]-last[1])*.009,-.35,1.45);last=p});
+ for(const n of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,()=>last=null)}
+const TABS=['parts','build','work','power'];let tab='parts';
+function show(t){tab=TABS.includes(t)?t:'parts';for(const s of TABS)$(s).hidden=s!==tab;press('[data-tab]',b=>b.dataset.tab===tab)}
+each('[data-tab]',b=>{show(b.dataset.tab);try{history.replaceState(null,'','#'+tab)}catch(_){}});addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+let lastT=performance.now();
+function frame(now){const dt=clamp((now-lastT)/1000,.001,.05);lastT=now;colors();if(!calm)spinT+=dt;
+ ({parts:drawParts,build:drawBuild,work:drawWork,power:drawPower})[tab](dt);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
